@@ -123,6 +123,17 @@ test('authentication errors are explicit', async () => {
   assert.equal((await fresh('/api/groups')).status, 200, 'session cookie works');
 });
 
+test('Google start redirects to the public origin, never the container origin', async () => {
+  const res = await fetch(`${BASE}/api/auth/google/start`, { redirect: 'manual' });
+  assert.equal(res.status, 307);
+  const location = res.headers.get('location') ?? '';
+  assert.ok(
+    location.startsWith(BASE),
+    `redirect should stay on ${BASE}, got ${location}`,
+  );
+  assert.ok(!location.includes('localhost:3000') || BASE.includes('localhost:3000'));
+});
+
 test('a user who is not a member cannot read a group', async () => {
   const owner = makeClient();
   const stranger = makeClient();
