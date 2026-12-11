@@ -144,6 +144,34 @@ button.gold { background: var(--accent-2); color: #251500; }
 }
 .tabs button.active { color: var(--text); border-color: var(--accent); background: rgba(63, 208, 201, 0.1); }
 
+button.google {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  background: #ffffff;
+  color: #1f1f1f;
+  border-color: #ffffff;
+  font-weight: 650;
+}
+button.google:hover { filter: brightness(0.96); }
+
+.divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--muted);
+  font-size: 13px;
+  margin: 16px 0;
+}
+.divider::before, .divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--line);
+}
+
 .err { color: #ffb3b3; background: rgba(255, 107, 107, 0.1); border: 1px solid rgba(255, 107, 107, 0.35); padding: 10px 12px; border-radius: 10px; font-size: 14px; }
 .ok { color: #bafff4; background: rgba(63, 208, 201, 0.1); border: 1px solid rgba(63, 208, 201, 0.35); padding: 10px 12px; border-radius: 10px; font-size: 14px; }
 

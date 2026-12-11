@@ -20,7 +20,8 @@ export async function hashPassword(password: string): Promise<string> {
   return `scrypt$${salt.toString('hex')}$${hash.toString('hex')}`;
 }
 
-export async function verifyPassword(password: string, stored: string): Promise<boolean> {
+export async function verifyPassword(password: string, stored: string | null): Promise<boolean> {
+  if (!stored) return false;
   const [scheme, saltHex, hashHex] = stored.split('$');
   if (scheme !== 'scrypt' || !saltHex || !hashHex) return false;
   const hash = await scrypt(password, Buffer.from(saltHex, 'hex'), 64);
@@ -46,6 +47,42 @@ export async function findUserByEmail(email: string) {
     [email.toLowerCase().trim()],
   );
   return rows[0] ?? null;
+}
+
+/**
+ * Google sign-in: matches on the stable `sub` first, then links to an existing
+ * email/password account with the same verified address, then creates a user.
+ */
+export async function findOrCreateGoogleUser(identity: {
+  sub: string;
+  email: string;
+  name: string;
+}): Promise<User> {
+  await ensureSchema();
+  const email = identity.email.toLowerCase().trim();
+
+  const bySub = await pool.query('SELECT id, email, name FROM users WHERE google_sub = $1', [
+    identity.sub,
+  ]);
+  if (bySub.rows[0]) return bySub.rows[0];
+
+  const byEmail = await pool.query('SELECT id, email, name FROM users WHERE email = $1', [email]);
+  if (byEmail.rows[0]) {
+    await pool.query('UPDATE users SET google_sub = $2 WHERE id = $1', [
+      byEmail.rows[0].id,
+      identity.sub,
+    ]);
+    return byEmail.rows[0];
+  }
+
+  const id = randomUUID();
+  const inserted = await pool.query(
+    `INSERT INTO users (id, email, name, google_sub) VALUES ($1, $2, $3, $4)
+     ON CONFLICT (email) DO UPDATE SET google_sub = EXCLUDED.google_sub
+     RETURNING id, email, name`,
+    [id, email, identity.name.trim() || email.split('@')[0], identity.sub],
+  );
+  return inserted.rows[0];
 }
 
 export async function startSession(userId: string): Promise<void> {

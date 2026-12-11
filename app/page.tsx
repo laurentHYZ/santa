@@ -6,7 +6,12 @@ import { SignOut } from './components/SignOut';
 
 export const dynamic = 'force-dynamic';
 
-export default async function Home() {
+export default async function Home({
+  searchParams,
+}: {
+  searchParams: Promise<{ error?: string }>;
+}) {
+  const { error } = await searchParams;
   let user = null;
   let groups: { name: string; invite_code: string; drawn_at: string | null; member_count: number }[] = [];
 
@@ -50,7 +55,7 @@ export default async function Home() {
             A small Secret Santa app: groups, invite links, wish lists, and a draw where
             nobody gets themselves and nobody is picked twice.
           </p>
-          <AuthPanel />
+          <AuthPanel googleEnabled={Boolean(process.env.GOOGLE_CLIENT_ID)} initialError={error} />
         </>
       )}
 

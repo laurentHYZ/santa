@@ -6,9 +6,13 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test:unit": "node --import tsx --test test/unit/*.test.ts",
+    "test:e2e": "node --test test/e2e/*.test.mjs",
+    "test": "npm run typecheck && npm run test:unit"
   },
   "dependencies": {
+    "jose": "^6.1.0",
     "next": "^15.5.0",
     "pg": "^8.13.0",
     "react": "^19.1.0",
@@ -19,6 +23,7 @@
     "@types/pg": "^8.11.0",
     "@types/react": "^19.1.0",
     "@types/react-dom": "^19.1.0",
+    "tsx": "^4.20.0",
     "typescript": "^5.7.0"
   }
 }

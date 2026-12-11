@@ -18,9 +18,17 @@ CREATE TABLE IF NOT EXISTS users (
   id            text PRIMARY KEY,
   email         text UNIQUE NOT NULL,
   name          text NOT NULL,
-  password_hash text NOT NULL,
+  password_hash text,
+  google_sub    text,
   created_at    timestamptz NOT NULL DEFAULT now()
 );
+
+-- Google accounts have no password; email/password accounts have no google_sub.
+ALTER TABLE users ADD COLUMN IF NOT EXISTS google_sub text;
+ALTER TABLE users ALTER COLUMN password_hash DROP NOT NULL;
+CREATE UNIQUE INDEX IF NOT EXISTS users_google_sub_idx
+  ON users(google_sub) WHERE google_sub IS NOT NULL;
+
 
 CREATE TABLE IF NOT EXISTS sessions (
   token      text PRIMARY KEY,

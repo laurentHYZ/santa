@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { pool, ensureSchema } from '@/lib/db';
+import { assign, assertValidDraw } from '@/lib/draw';
 
 const ALPHABET = 'abcdefghjkmnpqrstuvwxyz23456789';
 
@@ -116,17 +117,15 @@ export async function runDraw(groupId: string) {
       'SELECT user_id FROM memberships WHERE group_id = $1',
       [groupId],
     );
-    if (rows.length < 2) throw new Error('Need at least 2 members');
     const ids = rows.map((r: { user_id: string }) => r.user_id);
-    for (let i = ids.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [ids[i], ids[j]] = [ids[j], ids[i]];
-    }
+    const pairs = assign(ids);
+    assertValidDraw(ids, pairs);
+
     await client.query('DELETE FROM draws WHERE group_id = $1', [groupId]);
-    for (let i = 0; i < ids.length; i++) {
+    for (const { giver, receiver } of pairs) {
       await client.query(
         'INSERT INTO draws (group_id, giver_id, receiver_id) VALUES ($1, $2, $3)',
-        [groupId, ids[i], ids[(i + 1) % ids.length]],
+        [groupId, giver, receiver],
       );
     }
     await client.query('UPDATE groups SET drawn_at = now() WHERE id = $1', [groupId]);
