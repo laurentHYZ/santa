@@ -134,6 +134,34 @@ test('Google start redirects to the public origin, never the container origin', 
   assert.ok(!location.includes('localhost:3000') || BASE.includes('localhost:3000'));
 });
 
+test('the web app manifest is served and installable', async () => {
+  const res = await fetch(`${BASE}/manifest.webmanifest`);
+  assert.equal(res.status, 200);
+  const manifest = await res.json();
+
+  assert.equal(manifest.start_url, '/');
+  assert.equal(manifest.display, 'standalone');
+  assert.ok(manifest.name && manifest.short_name);
+  assert.ok(
+    manifest.icons.some((i) => i.sizes === '192x192'),
+    'Android install prompt needs a 192px icon',
+  );
+  assert.ok(
+    manifest.icons.some((i) => i.purpose === 'maskable'),
+    'Android adaptive icons need a maskable icon',
+  );
+
+  for (const icon of manifest.icons) {
+    const iconRes = await fetch(`${BASE}${icon.src}`);
+    assert.equal(iconRes.status, 200, `${icon.src} should exist`);
+    assert.match(iconRes.headers.get('content-type') ?? '', /image\/png/);
+  }
+
+  const html = await (await fetch(`${BASE}/`)).text();
+  assert.match(html, /rel="manifest"/, 'the page must link the manifest');
+  assert.match(html, /apple-touch-icon/, 'iOS needs an apple-touch-icon');
+});
+
 test('a user who is not a member cannot read a group', async () => {
   const owner = makeClient();
   const stranger = makeClient();
